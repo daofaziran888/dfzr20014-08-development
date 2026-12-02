@@ -19,6 +19,8 @@ def register(module, model):
             raise HTTPException(422, detail={"missing": missing})
         return ActionResult(ok=True, message=f"{service.ENTITY}已登记", entry=entry)
 
+    register_entry.__annotations__ = {"payload": model, "return": ActionResult}
+
     router.add_api_route(
         "/" + module,
         register_entry,

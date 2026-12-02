@@ -19,6 +19,7 @@ class ActionResult(BaseModel):
     ok: bool
     message: str
     entry: dict[str, Any] | None = None
+    entries: list[dict[str, Any]] | None = None
 
 
 class EntryPayload(BaseModel):
@@ -29,3 +30,5 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+    # 结构化动作参数（如按件核处结果、照片、封签号、隔离凭证）。
+    values: dict[str, Any] = Field(default_factory=dict)

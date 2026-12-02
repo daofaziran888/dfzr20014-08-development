@@ -19,7 +19,8 @@ class TrackingService(BaseModuleService):
     ACTION_RULES = {"上报位置": "已确认", "提交确认": "待确认", "撤回记录": "已撤回"}
     NEGATIVE_ACTIONS = ["撤回记录"]
 
-    def _cross_module_side_effect(self, entry: dict[str, Any], action: str) -> None:
+    def _cross_module_side_effect(self, entry: dict[str, Any], action: str,
+                                   values: dict[str, Any] | None = None) -> None:
         if action == "上报位置" and entry.get("status") == "已确认":
             waybill_id = str(entry.get("关联运单", ""))
             arrival = entry.get("到达时间", "")

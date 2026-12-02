@@ -257,8 +257,141 @@ class TrackingInput(Intake):
     )
 
 
+
+class ReceiptCorrectionInput(Intake):
+    '收货方对原签收单提出更正，办理期间保留原签收编号，确认后按件回写原签收。'
+    field_1: str = Field(
+        alias='原签收编号',
+        min_length=1,
+    )
+    field_2: str = Field(
+        alias='更正类型',
+        min_length=1,
+    )
+    field_3: str | None = Field(
+        alias='运单号',
+        default=None,
+    )
+    field_4: int | str | None = Field(
+        alias='更正件数',
+        default=None,
+    )
+    field_5: str | None = Field(
+        alias='更正件号',
+        default=None,
+    )
+    field_6: str | None = Field(
+        alias='更正说明',
+        default=None,
+    )
+    field_7: str | None = Field(
+        alias='登记编号',
+        default=None,
+    )
+    field_8: str | None = Field(
+        alias='负责人',
+        default=None,
+    )
+    field_9: str | None = Field(
+        alias='备注说明',
+        default=None,
+    )
+
+
+class DisputeInput(Intake):
+    '货主对部分货件提起异议处置，衔接运输异常事件与收货确认，按件分别确认收货与结案。'
+    field_1: str | None = Field(
+        alias='关联运单',
+        default=None,
+    )
+    field_2: str = Field(
+        alias='异议类型',
+        min_length=1,
+    )
+    field_3: str | None = Field(
+        alias='关联签收单',
+        default=None,
+    )
+    field_4: str | None = Field(
+        alias='关联异常事件',
+        default=None,
+    )
+    field_5: str | None = Field(
+        alias='涉及件号',
+        default=None,
+    )
+    field_6: int | str | None = Field(
+        alias='涉及件数',
+        default=None,
+    )
+    field_7: str | None = Field(
+        alias='异议说明',
+        default=None,
+    )
+    field_8: str | None = Field(
+        alias='登记编号',
+        default=None,
+    )
+    field_9: str | None = Field(
+        alias='负责人',
+        default=None,
+    )
+    field_10: str | None = Field(
+        alias='备注说明',
+        default=None,
+    )
+
+
+class EvidenceInput(Intake):
+    '质检员按件保留货损证物，登记破损照片、封签号及仓库可用的临时隔离凭证。'
+    field_1: str = Field(
+        alias='关联运单',
+        min_length=1,
+    )
+    field_11: str | None = Field(
+        alias='关联签收单',
+        default=None,
+    )
+    field_2: str = Field(
+        alias='件号',
+        min_length=1,
+    )
+    field_3: str | None = Field(
+        alias='关联异常事件',
+        default=None,
+    )
+    field_4: str | None = Field(
+        alias='破损照片',
+        default=None,
+    )
+    field_5: str | None = Field(
+        alias='封签号',
+        default=None,
+    )
+    field_6: str | None = Field(
+        alias='临时隔离凭证',
+        default=None,
+    )
+    field_7: str | None = Field(
+        alias='隔离货位',
+        default=None,
+    )
+    field_8: str | None = Field(
+        alias='保留人',
+        default=None,
+    )
+    field_9: str | None = Field(
+        alias='登记编号',
+        default=None,
+    )
+    field_10: str | None = Field(
+        alias='备注说明',
+        default=None,
+    )
+
+
 class ReceiptInput(Intake):
-    '收货人在签收回执中核对收货人和签收时间，由负责人执行确认签收。'
+    '收货人在签收回执中核对收货人和签收时间，按件区分已签收与待定货件。'
     field_1: str = Field(
         alias='运单号',
         min_length=1,
@@ -275,26 +408,50 @@ class ReceiptInput(Intake):
         alias='异常备注',
         default=None,
     )
-    field_5: str | None = Field(
-        alias='登记编号',
+    field_5: int | str | None = Field(
+        alias='交付件数',
         default=None,
     )
-    field_6: str | None = Field(
-        alias='负责人',
+    field_6: int | str | None = Field(
+        alias='签收件数',
         default=None,
     )
     field_7: str | None = Field(
+        alias='待定件号',
+        default=None,
+    )
+    field_8: int | str | None = Field(
+        alias='待定件数',
+        default=None,
+    )
+    field_9: str | None = Field(
+        alias='收货状态',
+        default=None,
+    )
+    field_10: str | None = Field(
+        alias='交接凭证',
+        default=None,
+    )
+    field_11: str | None = Field(
+        alias='登记编号',
+        default=None,
+    )
+    field_12: str | None = Field(
+        alias='负责人',
+        default=None,
+    )
+    field_13: str | None = Field(
         alias='生效版本',
         default=None,
     )
-    field_8: str | None = Field(
+    field_14: str | None = Field(
         alias='备注说明',
         default=None,
     )
 
 
 class IncidentInput(Intake):
-    '承运商在异常事件中对事件类型和处理措施，由负责人执行提交事件。'
+    '承运商在异常事件中登记事件类型与处理措施，货损按件登记照片、封签号和件数。'
     field_1: str = Field(
         alias='事件类型',
         min_length=1,
@@ -311,19 +468,43 @@ class IncidentInput(Intake):
         alias='处理措施',
         default=None,
     )
-    field_5: str | None = Field(
-        alias='登记编号',
+    field_5: int | str | None = Field(
+        alias='件数',
         default=None,
     )
     field_6: str | None = Field(
-        alias='负责人',
+        alias='破损件号',
         default=None,
     )
     field_7: str | None = Field(
-        alias='生效版本',
+        alias='照片',
         default=None,
     )
     field_8: str | None = Field(
+        alias='封签号',
+        default=None,
+    )
+    field_9: str | None = Field(
+        alias='临时隔离凭证',
+        default=None,
+    )
+    field_10: str | None = Field(
+        alias='关联签收单',
+        default=None,
+    )
+    field_11: str | None = Field(
+        alias='登记编号',
+        default=None,
+    )
+    field_12: str | None = Field(
+        alias='负责人',
+        default=None,
+    )
+    field_13: str | None = Field(
+        alias='生效版本',
+        default=None,
+    )
+    field_14: str | None = Field(
         alias='备注说明',
         default=None,
     )
@@ -662,6 +843,9 @@ PAYLOADS = {
     'waybill': WaybillInput,
     'tracking': TrackingInput,
     'receipt': ReceiptInput,
+    'receipt_correction': ReceiptCorrectionInput,
+    'dispute': DisputeInput,
+    'evidence': EvidenceInput,
     'incident': IncidentInput,
     'settlement': SettlementInput,
     'rating': RatingInput,

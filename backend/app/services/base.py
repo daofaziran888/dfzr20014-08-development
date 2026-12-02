@@ -13,7 +13,18 @@ class BaseModuleService:
     REQUIRED_FIELDS: list[str] = []
     STATUS_ORDER: list[str] = []
     ACTION_RULES: dict[str, str] = {}
+    # 兼容现场口语化的动作名和字段名，统一归一到模块的动作与字段。
+    ACTION_ALIASES: dict[str, str] = {}
+    FIELD_ALIASES: dict[str, str] = {}
     NEGATIVE_ACTIONS: list[str] = []
+    # 只记录资料、不改变办理状态的动作（如补充交接凭证、移交证物）。
+    STATUS_PRESERVING_ACTIONS: set[str] = set()
+    # 终态：办理到此结束。子类可通过 SETTLED_STATUSES 区分“受理/提交”等中间态。
+    FINAL_STATUSES: tuple[str, ...] = ("已确认", "已结案", "已解除", "已撤回")
+    # 计入“已办结”的状态；未列出的终态（如受理前的中间态）仍算待处理。
+    SETTLED_STATUSES: tuple[str, ...] = FINAL_STATUSES
+    # 若设置，异常标记跟随当前状态，而不是只看动作是否属于负面动作。
+    ABNORMAL_STATUSES: set[str] | None = None
     ACTION_HOLD = None
 
     def list_entries(self, *, filters=None, keyword=None, status=None, page=1, size=20):
@@ -22,8 +33,11 @@ class BaseModuleService:
             if field in self.LIST_FIELDS:
                 rows = [r for r in rows if expected.casefold() in str(r.get(field, "")).casefold()]
         if keyword and self.LIST_FIELDS:
-            f = self.LIST_FIELDS[0]
-            rows = [r for r in rows if keyword.casefold() in str(r.get(f, "")).casefold()]
+            needle = keyword.casefold()
+            rows = [
+                r for r in rows
+                if any(needle in str(r.get(f, "")).casefold() for f in self.LIST_FIELDS)
+            ]
         if status:
             rows = [r for r in rows if r.get("status") == status]
         total = len(rows)
@@ -33,6 +47,7 @@ class BaseModuleService:
         return store.find(self.MODULE, entry_id)
 
     def create_entry(self, values):
+        values = self._normalise_values(dict(values))
         with store.edit(self.MODULE):
             missing = [f for f in self.REQUIRED_FIELDS if values.get(f) is None or str(values.get(f)).strip() == ""]
             if missing:
@@ -40,7 +55,21 @@ class BaseModuleService:
             err = self._validate_business(values)
             if err:
                 return None, [err]
+            err = self._duplicate_check(values)
+            if err:
+                return None, [err]
             return self._create_entry(values)
+
+    def _duplicate_check(self, values):
+        """子类可重写：同一编号/同一件货的重复登记检查。"""
+        return None
+
+    def _normalise_values(self, values):
+        """把现场常用同义字段名归一到模块字段，未知字段直接忽略。"""
+        for alias, field in self.FIELD_ALIASES.items():
+            if field not in values and alias in values:
+                values[field] = values[alias]
+        return values
 
     def _validate_business(self, values):
         return None
@@ -61,16 +90,22 @@ class BaseModuleService:
     def _on_created(self, entry, values):
         pass
 
-    def run_action(self, entry_id, action):
+    def run_action(self, entry_id, action, values=None):
+        action = self._resolve_action(action)
         result = None
         msg = ""
         with store.edit(self.MODULE):
-            result, msg = self._run_action(entry_id, action)
+            result, msg = self._run_action(entry_id, action, values or {})
         if result is not None:
-            self._cross_module_side_effect(result, action)
+            self._cross_module_side_effect(result, action, values or {})
         return result, msg
 
-    def _run_action(self, entry_id, action):
+    def _resolve_action(self, action):
+        return self.ACTION_ALIASES.get(action, action)
+
+    def _run_action(self, entry_id, action, values=None):
+        values = self._normalise_values(dict(values or {}))
+        action = self._resolve_action(action)
         entry = store.find(self.MODULE, entry_id)
         if entry is None:
             return None, f"{self.ENTITY} {entry_id} 不存在或已归档"
@@ -84,18 +119,30 @@ class BaseModuleService:
                 return None, f"缺少{f}，无法核验"
             if any(r.get(f) == entry[f] and r['status'] == hold['source_status'] for r in store.rows(hold['source'])):
                 return None, hold['message']
-        err = self._pre_action_check(entry, action)
+        err = self._pre_action_check(entry, action, values)
         if err:
             return None, err
+        if action in self.STATUS_PRESERVING_ACTIONS:
+            self._record_action(entry, action, values)
+            return entry, f"{self.ENTITY}已{action}"
         entry["status"] = target
-        entry["pending"] = target not in ("已确认", self.STATUS_ORDER[-1])
-        entry["abnormal"] = action in self.NEGATIVE_ACTIONS
+        resolved = target in self.SETTLED_STATUSES
+        entry["pending"] = not resolved
+        if self.ABNORMAL_STATUSES is not None:
+            entry["abnormal"] = target in self.ABNORMAL_STATUSES
+        else:
+            entry["abnormal"] = action in self.NEGATIVE_ACTIONS
+        self._record_action(entry, action, values)
         return entry, f"{self.ENTITY}已{action}"
 
-    def _pre_action_check(self, entry, action):
+    def _record_action(self, entry, action, values):
+        """子类可重写：把动作参数写回记录（结构化核处结果、凭证等）。"""
+        pass
+
+    def _pre_action_check(self, entry, action, values=None):
         return None
 
-    def _cross_module_side_effect(self, entry, action):
+    def _cross_module_side_effect(self, entry, action, values=None):
         """子类可重写：动作完成后的跨模块副作用（在事务提交后执行）。"""
         pass
 

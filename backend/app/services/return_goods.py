@@ -33,7 +33,8 @@ class ReturnGoodsService(BaseModuleService):
             return "退货数量必须为有效整数"
         return None
 
-    def _cross_module_side_effect(self, entry: dict[str, Any], action: str) -> None:
+    def _cross_module_side_effect(self, entry: dict[str, Any], action: str,
+                                   values: dict[str, Any] | None = None) -> None:
         """处理退货后标记原运单异常。"""
         if action == "处理退货" and entry.get("status") == "已确认":
             waybill_id = str(entry.get("原运单号", ""))
